@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#1a1a2e">
+  <title>Nightcrawler&#x27;s Drills</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/chessground@9/assets/chessground.base.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/chessground@9/assets/chessground.brown.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/chessground@9/assets/chessground.cburnett.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="demo-banner" class="hidden">
+    Sample data — <a href="https://github.com/Bobain/chess-self-coach#installation">Install the app</a> to train on your own games
+  </div>
+  <header>
+    <button id="menu-btn" title="Menu">&#9776;</button>
+    <span id="analysis-progress" class="hidden" title="Click to cancel"></span>
+    <span id="header-title">Nightcrawler&#x27;s Drills</span>
+    <div id="session-info">
+      <span id="progress"></span>
+    </div>
+  </header>
+  <nav id="tc-tabs" aria-label="Time control">
+    <button type="button" data-tc="bullet">Bullet</button>
+    <button type="button" data-tc="blitz">Blitz</button>
+    <button type="button" data-tc="rapid">Rapid</button>
+    <button type="button" data-tc="daily">Daily</button>
+  </nav>
+  <div id="tc-status"></div>
+
+  <!-- Slide-out navigation menu -->
+  <div id="nav-overlay" class="hidden"></div>
+  <nav id="nav-menu" class="nav-closed">
+    <div id="nav-header">
+      <span>Chess Self-Coach</span>
+      <span id="nav-version"></span>
+    </div>
+    <ul id="nav-items">
+      <li id="nav-games" class="nav-item">Games</li>
+      <li id="nav-training" class="nav-item">Training</li>
+      <li id="nav-fetch" class="nav-item nav-app-only hidden">Fetch games</li>
+      <li class="nav-separator"></li>
+      <li id="nav-settings" class="nav-item">Settings</li>
+      <li id="nav-about" class="nav-item">About</li>
+    </ul>
+  </nav>
+
+  <main id="training-view" class="hidden">
+    <div id="board-wrapper">
+      <div class="board-info-row">
+        <div id="material-top" class="material-balance"></div>
+        <div id="clock-top" class="clock hidden"></div>
+      </div>
+      <div id="board-container">
+        <div id="board"></div>
+      </div>
+      <div class="board-info-row">
+        <div id="material-bottom" class="material-balance"></div>
+        <div id="clock-bottom" class="clock hidden"></div>
+      </div>
+    </div>
+
+    <div id="info-panel">
+      <div id="position-context">
+        <p id="prompt">Loading training data...</p>
+        <p id="game-info"></p>
+        <a id="see-moves" class="see-moves-link hidden" target="_blank" rel="noopener">See moves played during the game</a>
+      </div>
+
+      <p id="thinking-indicator" class="thinking hidden">Analyzing...</p>
+
+      <div id="feedback" class="hidden">
+        <p id="feedback-text"></p>
+        <p id="explanation"></p>
+        <p id="eval-summary" class="hidden"></p>
+        <p id="pv-line" class="hidden"></p>
+      </div>
+
+      <div id="controls">
+        <button id="show-position-btn" class="hidden">Show original position</button>
+        <button id="play-line-btn" class="hidden">Play best line</button>
+        <button id="next-btn" class="hidden">Next</button>
+        <button id="show-answer-btn" class="hidden">Show answer</button>
+        <button id="retry-btn" class="hidden">Retry</button>
+        <button id="skip-btn" class="hidden">Skip</button>
+        <button id="dismiss-btn" class="hidden" title="This position will be permanently removed from your training. You will never see it again.">Give up on this lesson</button>
+      </div>
+    </div>
+  </main>
+
+  <main id="analysis-view">
+    <div id="game-list-toolbar" class="hidden">
+      <select id="result-filter-select">
+        <option value="all">All results</option>
+        <option value="win">Wins</option>
+        <option value="loss">Losses</option>
+        <option value="draw">Draws</option>
+      </select>
+      <select id="color-filter-select">
+        <option value="all">All colors</option>
+        <option value="white">White</option>
+        <option value="black">Black</option>
+      </select>
+      <select id="opening-filter-select">
+        <option value="all">All openings</option>
+      </select>
+      <select id="status-filter-select">
+        <option value="all">All games</option>
+        <option value="analyzed">Analyzed</option>
+        <option value="not-analyzed">Not analyzed</option>
+      </select>
+      <label id="select-all-label">
+        <input type="checkbox" id="select-all-checkbox">
+        <span>Select all</span>
+      </label>
+      <select id="game-limit-select">
+        <option value="20">20 games</option>
+        <option value="50">50 games</option>
+        <option value="100">100 games</option>
+        <option value="500">500 games</option>
+      </select>
+      <button id="analyze-selected-btn" class="hidden" disabled>Analyze selected</button>
+    </div>
+    <div id="game-selector"></div>
+    <div id="game-review" class="hidden">
+      <div id="review-top-bar">
+        <a id="review-back-btn" href="#" title="Back to games list">&larr; Back to games list</a>
+        <button id="review-train-btn" class="hidden" title="Train on positions from this game">Train on this game</button>
+      </div>
+      <div id="review-game-info"></div>
+      <div id="review-layout">
+        <div id="review-board-col">
+          <div id="eval-bar">
+            <div id="eval-bar-fill"></div>
+            <span id="eval-bar-label">0.0</span>
+          </div>
+          <div id="review-board-container">
+            <div id="review-board"></div>
+          </div>
+        </div>
+        <div id="review-panel">
+          <div id="review-summary"></div>
+          <div id="review-opening"></div>
+          <div id="review-moves"></div>
+          <div id="review-pv"></div>
+        </div>
+      </div>
+      <div id="review-board-footer">
+        <canvas id="score-chart"></canvas>
+        <div id="review-controls">
+          <button id="review-first" title="First move">|&lt;</button>
+          <button id="review-prev" title="Previous move">&lt;</button>
+          <button id="review-play" title="Auto-play">&#9654;</button>
+          <button id="review-next" title="Next move">&gt;</button>
+        <button id="review-last" title="Last move">&gt;|</button>
+        <button id="review-flip" title="Flip board">&#8645;</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Unified Settings Modal -->
+  <div id="settings-modal" class="modal hidden">
+    <div class="modal-content settings-wide">
+      <h2>Settings</h2>
+
+      <!-- Training (always visible) -->
+      <fieldset class="settings-section">
+        <legend>Training</legend>
+        <label title="How many positions to practice per session (1-50)">
+          Positions per session:
+          <input type="number" id="session-size" min="1" max="50" value="25">
+        </label>
+        <label title="Stockfish depth for the best-move hint in training mode (browser engine, not batch analysis)">
+          Hint depth:
+          <input type="number" id="analysis-depth" min="1" max="30" value="12">
+        </label>
+        <label title="Which mistakes to include in training sessions">
+          Difficulty:
+          <select id="difficulty">
+            <option value="all">All mistakes</option>
+            <option value="blunders">Blunders only</option>
+            <option value="blunders+mistakes">Blunders + Mistakes</option>
+          </select>
+        </label>
+      </fieldset>
+
+      <!-- Accounts (app-only) -->
+      <fieldset class="settings-section settings-app-only hidden">
+        <legend>Accounts</legend>
+        <label title="Your Lichess username (used to fetch your games)">
+          Lichess username:
+          <input type="text" id="config-lichess" placeholder="username">
+        </label>
+        <label title="Your Chess.com username (used to fetch your games)">
+          Chess.com username:
+          <input type="text" id="config-chesscom" placeholder="username">
+        </label>
+      </fieldset>
+
+      <!-- Analysis (app-only) -->
+      <fieldset class="settings-section settings-app-only hidden">
+        <legend>Analysis</legend>
+        <label title="Stockfish search depth for batch analysis (higher = slower but more accurate)">
+          Analysis depth:
+          <input type="number" id="config-depth" min="1" max="30" value="18">
+        </label>
+        <label title="Minimum score loss (in pawns) to flag a move as a blunder. 1.0 = losing 1 pawn worth of advantage">
+          Blunder threshold (pawns):
+          <input type="number" id="config-threshold" min="0.1" max="5.0" step="0.1" value="1.0">
+        </label>
+        <label title="How many recent games to fetch and analyze">
+          Games to fetch:
+          <input type="number" id="analysis-max-games" min="1" max="100" value="10">
+        </label>
+        <div class="preset-group">
+          <span class="preset-label">Analysis speed:</span>
+          <div class="preset-buttons">
+            <button type="button" class="preset-btn" data-preset="quick">Quick<span class="preset-hint">~30s/game</span></button>
+            <button type="button" class="preset-btn active" data-preset="balanced">Balanced<span class="preset-hint">~2min/game</span></button>
+            <button type="button" class="preset-btn" data-preset="deep">Deep<span class="preset-hint">~5min/game</span></button>
+          </div>
+        </div>
+        <details>
+          <summary>Advanced engine settings</summary>
+          <label title="CPU threads for Stockfish (more = faster, but uses more resources)">Threads: <input type="number" id="analysis-threads" min="1" max="64" value="7"></label>
+          <label title="Memory for Stockfish hash table in megabytes (more = better for deep analysis)">Hash (MB): <input type="number" id="analysis-hash" min="128" max="16384" step="128" value="1024"></label>
+          <h4>Depth / time limits by position type</h4>
+          <label title="King + pawns only (7 or fewer pieces)">K+P endgame: depth <input type="number" id="limit-kp-depth" min="1" max="99" value="60" class="narrow-input"> time (s) <input type="number" id="limit-kp-time" min="0" max="60" step="0.5" value="5" class="narrow-input"></label>
+          <label title="7 or fewer pieces — endgames with minor/major pieces">Endgame: depth <input type="number" id="limit-eg-depth" min="1" max="99" value="50" class="narrow-input"> time (s) <input type="number" id="limit-eg-time" min="0" max="60" step="0.5" value="5" class="narrow-input"></label>
+          <label title="12 or fewer pieces — late middlegame positions">Late middlegame: depth <input type="number" id="limit-mg-depth" min="1" max="99" value="40" class="narrow-input"> time (s) <input type="number" id="limit-mg-time" min="0" max="60" step="0.5" value="5" class="narrow-input"></label>
+          <label title="Opening and early middlegame — all other positions">Default: depth <input type="number" id="limit-default-depth" min="1" max="40" value="18" class="narrow-input"></label>
+        </details>
+      </fieldset>
+
+      <!-- Danger zone (always visible) -->
+      <div class="settings-danger-zone">
+        <h4>Danger zone</h4>
+        <button id="reset-progress" title="Erase all spaced repetition progress — cannot be undone">Reset training progress</button>
+      </div>
+
+      <div class="modal-actions">
+        <span id="settings-status"></span>
+        <button id="save-settings">Save</button>
+        <button id="close-settings" class="modal-close">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Session Summary Modal -->
+  <div id="summary-modal" class="modal hidden">
+    <div class="modal-content">
+      <h2>Session Complete</h2>
+      <div id="summary-stats"></div>
+      <button id="new-session">New Session</button>
+    </div>
+  </div>
+
+  <!-- About Modal -->
+  <div id="about-modal" class="modal hidden">
+    <div class="modal-content">
+      <h2>Chess Self-Coach</h2>
+      <div id="about-content" class="modal-body"></div>
+      <div class="modal-actions">
+        <span></span>
+        <button id="close-about" class="modal-close">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fetch Games Modal -->
+  <div id="fetch-modal" class="modal hidden">
+    <div class="modal-content">
+      <h2>Fetch games</h2>
+      <div class="modal-body">
+        <button id="fetch-latest-btn" class="fetch-option">Fetch latest games</button>
+        <div class="fetch-count-row">
+          <button id="fetch-count-btn" class="fetch-option">Fetch</button>
+          <input type="number" id="fetch-count-input" value="50" min="10" max="500" step="10">
+          <span>games</span>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <span id="fetch-status"></span>
+        <button id="close-fetch" class="modal-close">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
